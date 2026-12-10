@@ -1891,20 +1891,36 @@ fn vis_menu_body(app: &mut App, ui: &mut egui::Ui, in_panel: bool) {
     let palette = app.palette;
     // The heading, with the layout as two small pictures beside it: two
     // columns, or everything in one row that scrolls sideways.
+    // Two tabs at the top, Settings and EQ, as pill buttons so they read as
+    // clickable; the equalizer is one click away instead of at the bottom.
+    let tab_id = egui::Id::new("vis-panel-tab-eq");
+    let mut eq_tab = ui.ctx().data(|data| data.get_temp::<bool>(tab_id)).unwrap_or(false);
     ui.horizontal(|ui| {
-        theme::subtle(ui, &palette, &gettext(app.locale, "SETTINGS"));
-        ui.add_space(6.0);
-        ui.spacing_mut().item_spacing.x = 4.0;
-        for (icon, stacked, tip) in [
-            (Icon::LayoutGrid, false, "Two columns"),
-            (Icon::Spread, true, "In a row (scroll sideways)"),
-        ] {
-            if super::widgets::icon_toggle(ui, &palette, icon, app.settings.vis_panel_stacked == stacked, tip) {
-                app.settings.vis_panel_stacked = stacked;
-                app.mark_settings_dirty();
+        ui.spacing_mut().item_spacing.x = 6.0;
+        for (label, is_eq) in [("Settings", false), ("EQ", true)] {
+            if theme::pill_button(ui, &palette, &gettext(app.locale, label), eq_tab == is_eq)
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .clicked()
+            {
+                eq_tab = is_eq;
+            }
+        }
+        if !eq_tab {
+            ui.add_space(6.0);
+            ui.spacing_mut().item_spacing.x = 4.0;
+            for (icon, stacked, tip) in [
+                (Icon::LayoutGrid, false, "Two columns"),
+                (Icon::Spread, true, "In a row (scroll sideways)"),
+            ] {
+                if super::widgets::icon_toggle(ui, &palette, icon, app.settings.vis_panel_stacked == stacked, tip) {
+                    app.settings.vis_panel_stacked = stacked;
+                    app.mark_settings_dirty();
+                }
             }
         }
     });
+    ui.ctx().data_mut(|data| data.insert_temp(tab_id, eq_tab));
+    ui.add_space(4.0);
     let fit = ui
         .ctx()
         .data(|data| data.get_temp::<f32>(egui::Id::new("vis-panel-fit")))
@@ -1935,7 +1951,15 @@ fn vis_menu_body(app: &mut App, ui: &mut egui::Ui, in_panel: bool) {
         // leaves: it keeps a usable height and the window is moved up to fit.
         .min_scrolled_height(scroll_min)
         .auto_shrink([false, true])
-        .show(ui, |ui| vis_menu_inner(app, ui));
+        .show(ui, |ui| {
+            if eq_tab {
+                ui.set_min_width(vis_panel_inner_w());
+                ui.set_max_width(vis_panel_inner_w());
+                super::settings::eq_panel(app, ui);
+            } else {
+                vis_menu_inner(app, ui);
+            }
+        });
     let tall = output.content_size.y.min(max_h);
     ui.ctx().data_mut(|data| {
         let seen = data.get_temp::<f32>(egui::Id::new("vis-panel-tallest")).unwrap_or(0.0);
@@ -1967,7 +1991,7 @@ fn vis_menu_inner(app: &mut App, ui: &mut egui::Ui) {
             let col_w = vis_col_w(screen_w);
             // One page, top to bottom, with a bar between the parts: the
             // visualizer, bass and colour, then (in the full screen views) the
-            // title and the lyrics, and the equalizer at the very end.
+            // title and the lyrics. The equalizer is on its own tab.
             // `tab` is the part being drawn right now.
             let view = app.vis_view_now.unwrap_or(0);
             let last_tab: u8 = match view {
@@ -2760,21 +2784,11 @@ fn vis_menu_inner(app: &mut App, ui: &mut egui::Ui) {
                                 }
                                 shared(&mut *app, ui);
                             }
-                            // The equalizer on the same row, at the end.
-                            ui.vertical(|ui| {
-                                ui.set_min_width(470.0);
-                                theme::subtle(ui, &palette, &gettext(app.locale, "EQUALIZER"));
-                                super::settings::eq_panel(app, ui);
-                            });
                         });
                     });
                 super::widgets::note_sideways(ui, row_rect_id, &row);
             }
-            if columns_fit {
-                super::widgets::menu_separator(ui, &palette);
-                theme::subtle(ui, &palette, &gettext(app.locale, "EQUALIZER"));
-                super::settings::eq_panel(app, ui);
-            }
+            // The equalizer has a tab of its own at the top.
         }
     }
 }
