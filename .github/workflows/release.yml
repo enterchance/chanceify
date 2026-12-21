@@ -1,0 +1,48 @@
+name: Release
+
+# Builds chanceify.exe on Windows and attaches it to a GitHub release, so a
+# working copy can always be downloaded even if the PC that builds it is gone.
+# Push a tag like v1.0.0, or run it from the Actions tab with a tag name.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to release, e.g. v1.0.0
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: never
+  CMAKE_GENERATOR: Ninja
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Toolchain (from rust-toolchain.toml)
+        run: rustup show
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release-windows
+      - name: Build
+        run: cargo build --profile fast --features lights-feed
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item target\fast\chanceify.exe dist\chanceify.exe
+          Get-FileHash dist\chanceify.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  chanceify.exe" } | Set-Content dist\checksums.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: chanceify ${{ github.event.inputs.tag || github.ref_name }}
+          files: |
+            dist/chanceify.exe
+            dist/checksums.txt

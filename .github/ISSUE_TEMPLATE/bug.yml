@@ -1,0 +1,62 @@
+name: Bug report
+description: Something does not work, or the app crashed or vanished.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please include the log from chanceify's last run. It is `spotifast.log`, in:
+
+        - the `index\data\state` folder next to `chanceify.exe`, for a copy kept in its own folder
+        - otherwise `%LOCALAPPDATA%\paolino\chanceify\data`
+
+        If the app crashed or vanished, include `panic.log` from the same folder.
+  - type: input
+    id: version
+    attributes:
+      label: chanceify version (Settings, About)
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Linux
+        - macOS
+        - Windows
+    validations:
+      required: true
+  - type: input
+    id: os_details
+    attributes:
+      label: System details
+      description: Distribution and desktop on Linux, or the OS version.
+      placeholder: "Windows 11 24H2"
+    validations:
+      required: true
+  - type: dropdown
+    id: plan
+    attributes:
+      label: Spotify plan
+      options:
+        - Premium
+        - Free
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened instead?
+      placeholder: "1. Signed in. 2. Pressed play on a playlist. 3. Nothing played; the button kept spinning."
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: spotifast.log
+      description: Reproduce the problem, quit the app, then paste the whole file here (and panic.log, if there is one). Paths are above.
+      render: text
+    validations:
+      required: true

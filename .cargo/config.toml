@@ -1,0 +1,8 @@
+# Windows downloads are standalone. Keep the MSVC runtime in the executable
+# so both the portable zip and the installer work on a clean machine.
+# /PDBALTPATH keeps the folder the debug file was built in out of the exe.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static", "-C", "link-arg=/PDBALTPATH:%_PDB%"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
